@@ -1,17 +1,60 @@
-"""Package the desktop executable or Mac application bundle with embedded license notices."""
+"""Package the desktop executable or locally signed Mac application bundle."""
 import argparse
 import hashlib
-import io
 from pathlib import Path
-import re
 import plistlib
+import re
+import shutil
 import struct
 import subprocess
 import tarfile
+import tempfile
 import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def sign_macos_app(app):
+    # Replace Go's executable-only signature after all bundle resources exist.
+    # '-' is an ad-hoc identity: no account, certificate, keychain or network access.
+    subprocess.run(["codesign", "--force", "--sign", "-", "--timestamp=none", str(app)], check=True)
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", "--verbose=2", str(app)], check=True)
+
+
+def package_macos(binary, details, target, prefix):
+    with tempfile.TemporaryDirectory(prefix="iclipboard-package-") as temporary:
+        app = Path(temporary) / "iClipboard.app"
+        contents = app / "Contents"
+        (contents / "MacOS").mkdir(parents=True)
+        (contents / "Resources").mkdir()
+        executable = contents / "MacOS" / "iClipboard"
+        shutil.copyfile(binary, executable)
+        executable.chmod(0o755)
+        (contents / "Info.plist").write_bytes(plistlib.dumps({
+            "CFBundleName": "iClipboard",
+            "CFBundleDisplayName": "iClipboard",
+            "CFBundleIdentifier": details.get("ID", "app.iclipboard.desktop"),
+            "CFBundleExecutable": "iClipboard",
+            "CFBundlePackageType": "APPL",
+            "CFBundleInfoDictionaryVersion": "6.0",
+            "CFBundleShortVersionString": details["Version"],
+            "CFBundleVersion": str(details.get("Build", 1)),
+            "CFBundleIconFile": "icon.icns",
+            "NSHighResolutionCapable": True,
+            "NSPrincipalClass": "NSApplication",
+        }))
+        png = (ROOT / "internal/ui/assets/icon.png").read_bytes()
+        icon = b"icns" + struct.pack(">I", len(png)+16) + b"ic09" + struct.pack(">I", len(png)+8) + png
+        (contents / "Resources" / "icon.icns").write_bytes(icon)
+        sign_macos_app(app)
+        # Archive the signed files as they are; do not rebuild or edit the bundle.
+        def permissions(info):
+            info.mode = 0o755 if info.isdir() or info.name.endswith("/Contents/MacOS/iClipboard") else 0o644
+            return info
+
+        with tarfile.open(target, "w:gz") as archive:
+            archive.add(app, arcname=prefix + "/iClipboard.app", filter=permissions)
 
 
 def main():
@@ -32,44 +75,21 @@ def main():
     prefix = f"iClipboard-{version}-{system}-{arch}"
     destination = ROOT / "dist" / "release"
     destination.mkdir(parents=True, exist_ok=True)
+    target = destination / (prefix + (".zip" if platform == "windows" else ".tar.gz"))
     if platform == "windows":
-        target = destination / (prefix + ".zip")
         with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.write(binary, prefix + "/" + executable)
+    elif platform == "darwin":
+        package_macos(binary, details, target, prefix)
     else:
-        target = destination / (prefix + ".tar.gz")
         with tarfile.open(target, "w:gz") as archive:
-            if platform == "darwin":
-                app = prefix + "/iClipboard.app/Contents/"
-                info_plist = plistlib.dumps({
-                    "CFBundleName": "iClipboard",
-                    "CFBundleDisplayName": "iClipboard",
-                    "CFBundleIdentifier": details.get("ID", "app.iclipboard.desktop"),
-                    "CFBundleExecutable": "iClipboard",
-                    "CFBundlePackageType": "APPL",
-                    "CFBundleInfoDictionaryVersion": "6.0",
-                    "CFBundleShortVersionString": version,
-                    "CFBundleVersion": str(details.get("Build", 1)),
-                    "CFBundleIconFile": "icon.icns",
-                    "NSHighResolutionCapable": True,
-                    "NSPrincipalClass": "NSApplication",
-                })
-                png = (ROOT / "internal/ui/assets/icon.png").read_bytes()
-                icon = b"icns" + struct.pack(">I", len(png)+16) + b"ic09" + struct.pack(">I", len(png)+8) + png
-                for name, data, mode in (("Info.plist", info_plist, 0o644),
-                                          ("Resources/icon.icns", icon, 0o644),
-                                          ("MacOS/iClipboard", binary.read_bytes(), 0o755)):
-                    info = tarfile.TarInfo(app + name)
-                    info.mode, info.size = mode, len(data)
-                    archive.addfile(info, io.BytesIO(data))
-            else:
-                info = archive.gettarinfo(str(binary), arcname=prefix + "/" + executable)
-                info.mode = 0o755
-                with binary.open("rb") as source:
-                    archive.addfile(info, source)
+            info = archive.gettarinfo(str(binary), arcname=prefix + "/" + executable)
+            info.mode = 0o755
+            with binary.open("rb") as source:
+                archive.addfile(info, source)
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
     target.with_name(target.name + ".sha256").write_bytes(f"{digest}  {target.name}\n".encode("ascii"))
-    print(f"Created {target.name} containing " + ("iClipboard.app." if platform == "darwin" else executable + "."))
+    print(f"Created {target.name} containing " + ("locally signed iClipboard.app." if platform == "darwin" else executable + "."))
 
 
 if __name__ == "__main__":

@@ -18,6 +18,8 @@ iClipboard releases for Windows, macOS and Linux will be available on [**GitHub 
 
 Downloads contain the executable on Windows and Linux, and `iClipboard.app` on Mac. Drag the app to Applications and open it from Finder, without a terminal. On Mac, choose `mac-arm64` for Apple Silicon (M1 or later) or `mac-amd64` for Intel. Legal notices are available under **Licenses** in the app.
 
+On Mac we use a free local (ad-hoc) signature, without an Apple account or notarization. If macOS blocks the first launch, go to **System Settings → Privacy & Security → Open Anyway** and confirm. [Apple instructions](https://support.apple.com/en-us/102445).
+
 ## Apple Shortcuts
 
 The app includes four shortcuts in Spanish and four in English. Each shortcut asks for the computer's IP address or mDNS name and the iClipboard server port.
@@ -67,7 +69,7 @@ This copies them into the resources that Go embeds in the executable. Then rebui
 - Windows: MinGW-w64 GCC available in `PATH`.
 - macOS: Xcode Command Line Tools.
 - Linux: GCC or Clang, `pkg-config`, and the X11, OpenGL and Wayland development libraries. On Ubuntu/Debian: `libgl1-mesa-dev`, `xorg-dev`, `libwayland-dev`, `libxkbcommon-dev` and `wayland-protocols`.
-- Python 3 to prepare and bundle the shortcuts.
+- Python 3.11 or later to prepare shortcuts and release packages.
 
 If you update dependencies, regenerate the embedded notices with `python3 tools/bundle_licenses.py` before building.
 

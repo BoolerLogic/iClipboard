@@ -18,6 +18,8 @@ Los lanzamientos de iClipboard para Windows, macOS y Linux estarán en [**GitHub
 
 Las descargas contienen el ejecutable en Windows y Linux, y `iClipboard.app` en Mac. Arrastra la aplicación a Aplicaciones y ábrela desde Finder, sin terminal. En Mac, elige `mac-arm64` para Apple Silicon (M1 o posterior) o `mac-amd64` para Intel. Los avisos legales están disponibles en **Licencias**, dentro de la aplicación.
 
+En Mac usamos una firma local gratuita (ad hoc), sin cuenta de Apple ni notarización. Tras abrir la app por primera vez, si macOS la bloquea, ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente** y confirma. [Instrucciones de Apple](https://support.apple.com/es-lamr/102445).
+
 ## Atajos de Apple
 
 La aplicación incluye cuatro atajos en español y cuatro en inglés. Cada atajo pregunta por la IP o el nombre mDNS del ordenador y el puerto de iClipboard.
@@ -67,7 +69,7 @@ El comando los integra en los recursos que Go incorpora al ejecutable. Después,
 - Windows: GCC de MinGW-w64 en `PATH`.
 - macOS: Xcode Command Line Tools.
 - Linux: GCC o Clang, `pkg-config` y bibliotecas de desarrollo de X11, OpenGL y Wayland. En Ubuntu/Debian: `libgl1-mesa-dev`, `xorg-dev`, `libwayland-dev`, `libxkbcommon-dev` y `wayland-protocols`.
-- Python 3 para preparar e integrar los atajos.
+- Python 3.11 o posterior para preparar atajos y paquetes de distribución.
 
 Si actualizas dependencias, regenera los avisos integrados con `python3 tools/bundle_licenses.py` antes de compilar.
 
