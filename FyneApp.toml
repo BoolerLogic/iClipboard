@@ -1,0 +1,7 @@
+Icon = "internal/ui/assets/icon.png"
+
+[Details]
+  Name = "iClipboard"
+  ID = "app.iclipboard.desktop"
+  Version = "1.0.0"
+  Build = 1

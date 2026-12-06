@@ -1,0 +1,9 @@
+.cache/
+bin/
+dist/
+*.log
+*.test
+.DS_Store
+__pycache__/
+shortcuts/signed/Logs/
+shortcuts/signed/.staging.*/

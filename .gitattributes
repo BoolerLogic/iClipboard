@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+*.shortcut binary
+*.png binary
+*.ico binary
+*.syso binary
