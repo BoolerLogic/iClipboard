@@ -1,6 +1,7 @@
 """Verify the shipped Mac bundle and launch it through LaunchServices on a Mac."""
 import argparse
 import json
+import os
 from pathlib import Path
 import plistlib
 import shutil
@@ -33,6 +34,7 @@ def launch(app, directory):
     opened = subprocess.Popen(["open", "-n", "-W", "--stdout", str(stdout), "--stderr", str(stderr),
                                str(app), "--args", "--config", str(config), "--no-autostart"])
     record = None
+    ready = False
     try:
         deadline = time.monotonic() + 40
         while time.monotonic() < deadline:
@@ -56,8 +58,17 @@ def launch(app, directory):
         with http.open(request, timeout=5) as response:
             if response.status != 204:
                 raise RuntimeError("The graphical window did not respond")
+        ready = True
         print("Finder-style launch: HTTP server ready and graphical window responsive.")
     except Exception:
+        # Hosted Mac VMs may have no OpenGL pixel formats. This is a documented
+        # GUI-test limitation, not signature or Gatekeeper approval. Never waive
+        # signature failures, or any other startup error, on these runners.
+        diagnostic = stderr.read_text("utf-8", errors="replace") if stderr.exists() else ""
+        no_graphics = "FormatUnavailable: NSGL: Failed to find a suitable pixel format" in diagnostic
+        if not ready and os.environ.get("GITHUB_ACTIONS") == "true" and no_graphics:
+            print("::warning::GUI smoke unavailable: this hosted Mac has no usable OpenGL pixel format. Signature checks remain mandatory.", flush=True)
+            return False
         for path in (stdout, stderr, directory / "iclipboard.log"):
             if path.exists():
                 print(f"Application diagnostic ({path.name}):\n" + path.read_text("utf-8", errors="replace")[-16000:], flush=True)
@@ -78,9 +89,10 @@ def launch(app, directory):
             opened.kill()
             opened.wait()
             raise RuntimeError("The app did not terminate after the quit request")
-        if opened.returncode == 0 and control.exists():
-            print("Control file remains after abnormal application exit.")
-        print("Application exited cleanly.")
+        if ready:
+            if control.exists():
+                raise RuntimeError("The app left its control file after exiting")
+            print("Application exited cleanly.")
 
 
 def main():
