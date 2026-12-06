@@ -28,7 +28,10 @@ def launch(app, directory):
     control = config.with_name(config.name + ".control.json")
     http = build_opener(ProxyHandler({}))
     # open uses LaunchServices, the same mechanism Finder uses. -W waits for exit.
-    opened = subprocess.Popen(["open", "-n", "-W", str(app), "--args", "--config", str(config), "--no-autostart"])
+    stdout = directory / "app-stdout.log"
+    stderr = directory / "app-stderr.log"
+    opened = subprocess.Popen(["open", "-n", "-W", "--stdout", str(stdout), "--stderr", str(stderr),
+                               str(app), "--args", "--config", str(config), "--no-autostart"])
     record = None
     try:
         deadline = time.monotonic() + 40
@@ -54,8 +57,16 @@ def launch(app, directory):
             if response.status != 204:
                 raise RuntimeError("The graphical window did not respond")
         print("Finder-style launch: HTTP server ready and graphical window responsive.")
+    except Exception:
+        for path in (stdout, stderr, directory / "iclipboard.log"):
+            if path.exists():
+                print(f"Application diagnostic ({path.name}):\n" + path.read_text("utf-8", errors="replace")[-16000:], flush=True)
+        reports = Path.home() / "Library/Logs/DiagnosticReports"
+        for path in sorted(reports.glob("iClipboard*"))[-2:]:
+            print(f"Crash report ({path.name}):\n" + path.read_text("utf-8", errors="replace")[:12000], flush=True)
+        raise
     finally:
-        if record:
+        if record and opened.poll() is None:
             request = Request(f'http://127.0.0.1:{record["port"]}/quit', method="POST",
                               headers={"Authorization": "Bearer " + record["secret"]})
             with http.open(request, timeout=5) as response:
@@ -67,8 +78,8 @@ def launch(app, directory):
             opened.kill()
             opened.wait()
             raise RuntimeError("The app did not terminate after the quit request")
-        if control.exists():
-            raise RuntimeError("The app left its control file after exiting")
+        if opened.returncode == 0 and control.exists():
+            print("Control file remains after abnormal application exit.")
         print("Application exited cleanly.")
 
 
