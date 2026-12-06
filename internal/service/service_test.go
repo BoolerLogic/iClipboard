@@ -25,6 +25,7 @@ func TestLifecycleAndPortConflict(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := config.Default()
+	c.ListenHost = "127.0.0.1"
 	c.Port = l.Addr().(*net.TCPAddr).Port
 	c.MDNS = false
 	m := New(fakeClipboard{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
@@ -87,5 +88,25 @@ func TestStopBeforeServeReleasesPort(t *testing.T) {
 	}
 	if err := manager.Stop(); err != nil {
 		t.Fatal("repeated Stop:", err)
+	}
+}
+
+func TestDefaultListenerUsesAllIPv4Interfaces(t *testing.T) {
+	available, err := net.Listen("tcp4", "0.0.0.0:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Default()
+	cfg.MDNS = false
+	cfg.Port = available.Addr().(*net.TCPAddr).Port
+	_ = available.Close()
+	manager := New(fakeClipboard{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err := manager.Start(cfg); err != nil {
+		t.Fatal(err)
+	}
+	defer manager.Stop()
+	address := manager.listener.Addr().(*net.TCPAddr)
+	if address.IP.To4() == nil || !address.IP.IsUnspecified() {
+		t.Fatalf("default listener bound %s, want an IPv4 wildcard address", address)
 	}
 }

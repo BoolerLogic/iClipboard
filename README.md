@@ -8,11 +8,15 @@
 
 iClipboard conecta el portapapeles de un iPhone o iPad con un ordenador Windows, macOS o Linux. La aplicación de escritorio mantiene un servidor HTTP y permite intercambiar texto e imágenes o guardarlos como archivos.
 
+Por defecto, escucha en todas las interfaces IPv4 (`0.0.0.0`), en el puerto `8787`. Puedes cambiarlo en **Conexión**.
+
 La conexión se realiza mediante la IP del ordenador o un nombre mDNS `.local`. Para usar los atajos, el iPhone o iPad debe conectarse por Wi-Fi a la misma red local que el ordenador. El servidor no usa contraseña; úsalo solo en redes de confianza y no expongas el puerto a Internet.
 
 ## Descargas
 
 Los lanzamientos de iClipboard para Windows, macOS y Linux estarán en [**GitHub Releases**](https://github.com/BoolerLogic/iClipboard/releases/). Cada versión incluirá cuatro atajos en español y cuatro en inglés, firmados por el mantenedor del proyecto. Podrás descargarlos e instalarlos desde la página **Atajos** de la aplicación.
+
+Las descargas contienen únicamente el ejecutable. En Mac, elige `mac-arm64` para Apple Silicon (M1 o posterior) o `mac-amd64` para Intel. Los avisos legales están disponibles en **Licencias**, dentro de la aplicación.
 
 ## Atajos de Apple
 
@@ -65,6 +69,8 @@ El comando los integra en los recursos que Go incorpora al ejecutable. Después,
 - Linux: GCC o Clang, `pkg-config` y bibliotecas de desarrollo de X11, OpenGL y Wayland. En Ubuntu/Debian: `libgl1-mesa-dev`, `xorg-dev`, `libwayland-dev`, `libxkbcommon-dev` y `wayland-protocols`.
 - Python 3 para preparar e integrar los atajos.
 
+Si actualizas dependencias, regenera los avisos integrados con `python3 tools/bundle_licenses.py` antes de compilar.
+
 ### Windows
 
 En CMD:
@@ -86,7 +92,7 @@ CGO_ENABLED=1 go build -trimpath -ldflags "-s -w -H windowsgui" -o bin/iClipboar
 
 ```sh
 mkdir -p bin
-CGO_ENABLED=1 go build -trimpath -ldflags "-s -w" -o bin/iclipboard ./cmd/iclipboard
+CGO_ENABLED=1 go build -trimpath -ldflags "-s -w" -o bin/iClipboard ./cmd/iclipboard
 ```
 
 ## Licencia

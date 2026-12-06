@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, macos-latest, macos-15-intel, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
@@ -72,6 +72,13 @@ jobs:
         uses: egor-tensin/setup-mingw@d54f5ef0ce585bd3fbb1f8a71b5b254f59dbf931 # v3
         with:
           platform: x64
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Check release packaging
+        run: python tools/test_package_release.py
+      - name: Verify embedded license notices
+        run: python tools/bundle_licenses.py --check
       - name: Verify module definitions and downloads
         run: |
           go mod verify
@@ -89,11 +96,8 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           mkdir -p bin
-          go build -trimpath -ldflags "-s -w" -o bin/iclipboard ./cmd/iclipboard
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.11'
-      - name: Package executable and license notices
+          go build -trimpath -ldflags "-s -w" -o bin/iClipboard ./cmd/iclipboard
+      - name: Package executable
         run: python tools/package_release.py
       - name: Keep release downloads
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

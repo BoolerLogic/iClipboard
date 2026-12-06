@@ -75,7 +75,11 @@ func (m *Manager) Start(c config.Config) error {
 		return errors.New("el servidor ya está iniciado")
 	}
 	address := net.JoinHostPort(c.ListenHost, fmt.Sprint(c.Port))
-	listener, err := net.Listen("tcp", address)
+	network := "tcp"
+	if net.ParseIP(c.ListenHost).To4() != nil {
+		network = "tcp4"
+	}
+	listener, err := net.Listen(network, address)
 	if err != nil {
 		startErr := fmt.Errorf("no se puede escuchar en %s: %w", address, err)
 		m.state = State{Address: address, Error: startErr.Error()}

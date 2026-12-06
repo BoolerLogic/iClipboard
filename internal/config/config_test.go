@@ -49,3 +49,29 @@ func TestValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestListenHostDefaultsAndSavedSettings(t *testing.T) {
+	for _, tc := range []struct{ name, json, want string }{
+		{"first launch", "", "0.0.0.0"},
+		{"unspecified address", `{}`, "0.0.0.0"},
+		{"saved loopback", `{"listen_host":"127.0.0.1"}`, "127.0.0.1"},
+		{"saved interface", `{"listen_host":"192.168.1.20"}`, "192.168.1.20"},
+		{"saved IPv6", `{"listen_host":"::1"}`, "::1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.json")
+			if tc.json != "" {
+				if err := os.WriteFile(path, []byte(tc.json), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			cfg, err := Load(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.ListenHost != tc.want {
+				t.Fatalf("listen_host = %q, want %q", cfg.ListenHost, tc.want)
+			}
+		})
+	}
+}

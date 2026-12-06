@@ -76,6 +76,7 @@ func TestLanguageIsSavedWithoutChangingConnectionSettings(t *testing.T) {
 func (testClipboard) Write(context.Context, content.Item) error { return nil }
 func TestApplyRestoresListenerOnFailure(t *testing.T) {
 	c := config.Default()
+	c.ListenHost = "127.0.0.1"
 	c.MDNS = false
 	c.AutoStart = false
 	probe, err := net.Listen("tcp", "127.0.0.1:0")

@@ -8,11 +8,15 @@
 
 iClipboard connects the clipboard on an iPhone or iPad with a Windows, macOS or Linux computer. The desktop app runs an HTTP server that lets you transfer text and images or save them as files.
 
+By default, the app listens on all IPv4 interfaces (`0.0.0.0`), on port `8787`. You can change this under **Connection**.
+
 Connect using the computer's IP address or an mDNS `.local` name. To use the shortcuts, the iPhone or iPad must be connected over Wi-Fi to the same local network as the computer. The server has no password; use it only on trusted networks and do not expose its port to the Internet.
 
 ## Downloads
 
 iClipboard releases for Windows, macOS and Linux will be available on [**GitHub Releases**](https://github.com/BoolerLogic/iClipboard/releases/). Each release will include four Apple shortcuts in Spanish and four in English, signed by the project maintainer. You can download and install them from the app's **Shortcuts** page.
+
+Downloads contain only the executable. On Mac, choose `mac-arm64` for Apple Silicon (M1 or later) or `mac-amd64` for Intel. Legal notices are available under **Licenses** in the app.
 
 ## Apple Shortcuts
 
@@ -65,6 +69,8 @@ This copies them into the resources that Go embeds in the executable. Then rebui
 - Linux: GCC or Clang, `pkg-config`, and the X11, OpenGL and Wayland development libraries. On Ubuntu/Debian: `libgl1-mesa-dev`, `xorg-dev`, `libwayland-dev`, `libxkbcommon-dev` and `wayland-protocols`.
 - Python 3 to prepare and bundle the shortcuts.
 
+If you update dependencies, regenerate the embedded notices with `python3 tools/bundle_licenses.py` before building.
+
 ### Windows
 
 In Command Prompt (CMD):
@@ -86,7 +92,7 @@ CGO_ENABLED=1 go build -trimpath -ldflags "-s -w -H windowsgui" -o bin/iClipboar
 
 ```sh
 mkdir -p bin
-CGO_ENABLED=1 go build -trimpath -ldflags "-s -w" -o bin/iclipboard ./cmd/iclipboard
+CGO_ENABLED=1 go build -trimpath -ldflags "-s -w" -o bin/iClipboard ./cmd/iclipboard
 ```
 
 ## License

@@ -40,7 +40,7 @@ func Default() Config {
 	if host == "" {
 		host = "pc"
 	}
-	return Config{Language: "es", Notifications: "transfers", Version: 1, ListenHost: "127.0.0.1", Port: DefaultPort, MDNS: true,
+	return Config{Language: "es", Notifications: "transfers", Version: 1, ListenHost: "0.0.0.0", Port: DefaultPort, MDNS: true,
 		MDNSName: "iclipboard-" + host, AutoStart: true,
 		DownloadDir: filepath.Join(home, "Downloads", "iClipboard"),
 		MaxBytes:    20 << 20, MaxPixels: 25_000_000, RequestsPerMinute: 60}
