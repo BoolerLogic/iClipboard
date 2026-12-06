@@ -43,6 +43,7 @@ def package_macos(binary, details, target, prefix):
             "CFBundleIconFile": "icon.icns",
             "NSHighResolutionCapable": True,
             "NSPrincipalClass": "NSApplication",
+            "LSUIElement": True,
         }))
         png = (ROOT / "internal/ui/assets/icon.png").read_bytes()
         icon = b"icns" + struct.pack(">I", len(png)+16) + b"ic09" + struct.pack(">I", len(png)+8) + png

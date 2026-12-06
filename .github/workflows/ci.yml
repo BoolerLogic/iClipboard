@@ -85,6 +85,9 @@ jobs:
           go mod tidy -diff
       - name: Test with race detector and Fyne headless driver
         run: go test -race -tags ci ./... github.com/grandcat/zeroconf
+      - name: Test native Mac Dock policy without OpenGL
+        if: runner.os == 'macOS'
+        run: go test -race -tags docktest ./internal/ui -run '^TestDockNative' -timeout 90s
       - name: Check Go code
         run: go vet -tags ci ./... github.com/grandcat/zeroconf
       - name: Build Windows desktop

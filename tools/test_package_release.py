@@ -75,6 +75,7 @@ class ReleaseArchiveTests(unittest.TestCase):
                             info = plistlib.loads(packed.extractfile(app+"Info.plist").read())
                             self.assertEqual(info["CFBundleExecutable"], "iClipboard")
                             self.assertEqual(info["CFBundlePackageType"], "APPL")
+                            self.assertIs(info["LSUIElement"], True)
                             self.assertEqual(info["CFBundleIdentifier"], "app.iclipboard.desktop")
                             self.assertEqual(info["CFBundleShortVersionString"], "1.0.0")
                             icns = packed.extractfile(app+"Resources/icon.icns").read()

@@ -37,6 +37,7 @@ type UI struct {
 	trayState                      *widget.Label
 	trayOpenButton, trayQuitButton *widget.Button
 	trayShown                      bool
+	mainVisible                    bool
 	historyRows                    []history.Entry
 
 	a                  fyne.App
@@ -62,20 +63,28 @@ type UI struct {
 	mdns, auto         *widget.Check
 }
 
-func Run(a fyne.App, core *app.App, background bool, requestQuit ...func()) {
+// New builds the interface without showing the main window. Call PrepareApplication
+// before creating the Fyne application, then Run on the main goroutine.
+func New(a fyne.App, core *app.App, requestQuit func()) *UI {
 	a.Settings().SetTheme(premiumTheme{})
 	SetLanguage(core.Config().Language)
 	a.SetIcon(Icon())
-	quit := a.Quit
-	if len(requestQuit) > 0 {
-		quit = requestQuit[0]
-	}
-	u := &UI{a: a, core: core, quit: quit}
+	u := &UI{a: a, core: core, quit: requestQuit}
 	u.w = a.NewWindow("iClipboard")
 	u.w.Resize(fyne.NewSize(1040, 780))
-	center := u.setupNotifications()
 	u.build(0)
 	u.setupTray()
+	// SetSystemTrayWindow installs its own interceptor; ours must be last.
+	u.w.SetCloseIntercept(u.hideMainWindow)
+	return u
+}
+
+func (u *UI) Run(background bool) {
+	a, core, quit := u.a, u.core, u.quit
+	center := u.setupNotifications()
+	installDock(u.showMainWindow, quit)
+	defer closeDock()
+	a.Lifecycle().SetOnStarted(func() { setDockVisible(u.mainVisible) })
 	done := make(chan struct{})
 	a.Lifecycle().SetOnStopped(func() { close(done); center.Close(); core.Manager.SetNotificationHandler(nil) })
 	go func() {
@@ -92,12 +101,12 @@ func Run(a fyne.App, core *app.App, background bool, requestQuit ...func()) {
 	}()
 	go func() {
 		if err := core.SyncAutostart(); err != nil {
-			fyne.Do(func() { u.w.Show(); showError(err, u.w) })
+			fyne.Do(func() { u.showMainWindow(); showError(err, u.w) })
 		}
 		err := core.Start()
 		fyne.Do(func() {
 			if err != nil {
-				u.w.Show()
+				u.showMainWindow()
 				showError(err, u.w)
 			}
 			u.refresh()
@@ -113,11 +122,11 @@ func Run(a fyne.App, core *app.App, background bool, requestQuit ...func()) {
 		}
 	}()
 	if background {
-		u.w.Hide()
-		a.Run()
+		u.hideMainWindow()
 	} else {
-		u.w.ShowAndRun()
+		u.showMainWindow()
 	}
+	a.Run()
 }
 
 func (u *UI) selectPage(i int) {

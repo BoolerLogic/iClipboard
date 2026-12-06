@@ -25,8 +25,8 @@ func (u *UI) setupTray() {
 	u.tray.Resize(fyne.NewSize(340, 230))
 	u.tray.SetFixedSize(true)
 	u.trayState = note("")
-	hide := func() { u.trayShown = false; u.tray.Hide() }
-	u.trayOpenButton = buttonIcon("Abrir iClipboard", theme.HomeIcon(), func() { hide(); u.w.Show(); u.w.RequestFocus() })
+	hide := u.hideTray
+	u.trayOpenButton = buttonIcon("Abrir iClipboard", theme.HomeIcon(), u.showMainWindow)
 	u.trayQuitButton = buttonIcon("Salir y terminar proceso", theme.LogoutIcon(), u.quit)
 	close := buttonIcon("", theme.CancelIcon(), hide)
 	u.tray.SetContent(padded(container.NewVBox(container.NewHBox(text("iClipboard", 20, ink, true), layout.NewSpacer(), close), u.trayState, u.trayOpenButton, u.trayQuitButton), 16))
@@ -43,16 +43,11 @@ func (u *UI) setupTray() {
 				hide()
 				return
 			}
-			u.trayShown = true
-			u.refreshTray(u.core.Manager.State().Running)
-			u.tray.Show()
-			positionTray(u.tray)
-			u.tray.RequestFocus()
+			u.showTray()
 		})
 	})
-	systray.SetOnTapped(func() { fyne.Do(func() { hide(); u.w.Show(); u.w.RequestFocus() }) })
+	systray.SetOnTapped(func() { fyne.Do(u.showMainWindow) })
 	u.a.Lifecycle().SetOnExitedForeground(func() { fyne.Do(hide) })
-	u.w.SetCloseIntercept(u.w.Hide)
 	u.refreshTray(u.core.Manager.State().Running)
 }
 func (u *UI) refreshTray(running bool) {

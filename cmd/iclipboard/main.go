@@ -33,6 +33,7 @@ func main() {
 	if saved, loadErr := config.Load(*path); loadErr == nil {
 		ui.SetLanguage(saved.Language)
 	}
+	ui.PrepareApplication()
 	a := app.NewWithID("app.iclipboard.desktop")
 	a.Settings().SetTheme(theme.DarkTheme())
 	c, err := core.Open(*path, *skip, *debugMode)
@@ -52,7 +53,8 @@ func main() {
 		message.Wrapping = fyne.TextWrapWord
 		w.SetContent(container.NewVBox(message, widget.NewButton(ui.T("Cerrar"), a.Quit)))
 		w.Resize(fyne.NewSize(460, 160))
-		w.ShowAndRun()
+		ui.ShowWindow(w)
+		a.Run()
 		return
 	}
 	defer c.Close()
@@ -66,32 +68,11 @@ func main() {
 		c.Close()
 	}, os.Exit, 6*time.Second)
 	defer exit.Complete()
-	control, err = instance.ServeControl(c.Path, func() error {
-		shown := make(chan bool, 1)
-		fyne.Do(func() {
-			found := false
-			for _, w := range a.Driver().AllWindows() {
-				if w.Title() == "iClipboard" {
-					w.Show()
-					w.RequestFocus()
-					found = true
-				}
-			}
-			shown <- found
-		})
-		select {
-		case found := <-shown:
-			if !found {
-				return errors.New("ventana cerrada")
-			}
-			return nil
-		case <-time.After(time.Second):
-			return errors.New("ventana bloqueada")
-		}
-	}, exit.Request)
+	screen := ui.New(a, c, exit.Request)
+	control, err = instance.ServeControl(c.Path, screen.Activate, exit.Request)
 	close(controlReady)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "control de instancia:", err)
 	}
-	ui.Run(a, c, *background, exit.Request)
+	screen.Run(*background)
 }
