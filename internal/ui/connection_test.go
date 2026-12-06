@@ -47,7 +47,12 @@ func TestMDNSFieldGrowsWithTextIncludingValidationSpace(t *testing.T) {
 		if field.Size().Width <= previous {
 			t.Fatalf("field did not grow for %q: %v", value, field.Size())
 		}
-		required := fyne.MeasureText(value, theme.TextSize(), field.TextStyle).Width + theme.InnerPadding()*3 + theme.IconInlineSize()
+		natural := widget.NewEntry()
+		natural.Wrapping = fyne.TextWrapOff
+		natural.Scroll = fyne.ScrollNone
+		natural.Validator = field.Validator
+		natural.SetText(value)
+		required := natural.MinSize().Width
 		if field.Size().Width < required {
 			t.Fatalf("field omits text or validation padding: %v < %v", field.Size().Width, required)
 		}
