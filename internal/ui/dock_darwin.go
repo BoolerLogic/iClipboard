@@ -63,5 +63,14 @@ func iclipboardDockAction(action C.int) {
 		callback = actions.quit
 	}
 	// Leave the native event handler before queueing work in Fyne's runtime.
-	go func() { fyne.Do(callback) }()
+	go func() {
+		if macDockActions.Load() != actions {
+			return
+		}
+		fyne.Do(func() {
+			if macDockActions.Load() == actions {
+				callback()
+			}
+		})
+	}()
 }

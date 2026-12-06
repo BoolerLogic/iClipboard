@@ -67,7 +67,15 @@ func main() {
 		}
 		c.Close()
 	}, os.Exit, 6*time.Second)
-	defer exit.Complete()
+	defer func() {
+		// UI construction can fail before the local control server is created.
+		select {
+		case <-controlReady:
+		default:
+			close(controlReady)
+		}
+		exit.Complete()
+	}()
 	screen := ui.New(a, c, exit.Request)
 	control, err = instance.ServeControl(c.Path, screen.Activate, exit.Request)
 	close(controlReady)

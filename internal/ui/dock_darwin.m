@@ -52,7 +52,17 @@ void iclipboardDockPrepare(void) {
             [quit setTarget:dockController];
             [root setSubmenu:menu];
             [bar addItem:root];
+            NSMenu *windows = [[NSMenu alloc] initWithTitle:@"Window"];
+            [windows addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+            [windows addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
+            [windows addItem:[NSMenuItem separatorItem]];
+            [windows addItemWithTitle:@"Bring All to Front" action:@selector(arrangeInFront:) keyEquivalent:@""];
+            NSMenuItem *windowRoot = [[NSMenuItem alloc] initWithTitle:@"Window" action:nil keyEquivalent:@""];
+            [windowRoot setSubmenu:windows];
+            [bar addItem:windowRoot];
+            [NSApp setWindowsMenu:windows];
             [NSApp setMainMenu:bar];
+            [windows release]; [windowRoot release];
             [menu release]; [root release]; [bar release];
         }
         if (!launchObserver) {
