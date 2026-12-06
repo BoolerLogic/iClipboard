@@ -62,7 +62,7 @@ El comando los integra en los recursos que Go incorpora al ejecutable. Después,
 - Go 1.26.4 o posterior y CGO activado.
 - Windows: GCC de MinGW-w64 en `PATH`.
 - macOS: Xcode Command Line Tools.
-- Linux: GCC o Clang y bibliotecas de desarrollo de X11/OpenGL.
+- Linux: GCC o Clang, `pkg-config` y bibliotecas de desarrollo de X11, OpenGL y Wayland. En Ubuntu/Debian: `libgl1-mesa-dev`, `xorg-dev`, `libwayland-dev`, `libxkbcommon-dev` y `wayland-protocols`.
 - Python 3 para preparar e integrar los atajos.
 
 ### Windows

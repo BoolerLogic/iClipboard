@@ -62,7 +62,7 @@ This copies them into the resources that Go embeds in the executable. Then rebui
 - Go 1.26.4 or later, with CGO enabled.
 - Windows: MinGW-w64 GCC available in `PATH`.
 - macOS: Xcode Command Line Tools.
-- Linux: GCC or Clang and the X11/OpenGL development libraries.
+- Linux: GCC or Clang, `pkg-config`, and the X11, OpenGL and Wayland development libraries. On Ubuntu/Debian: `libgl1-mesa-dev`, `xorg-dev`, `libwayland-dev`, `libxkbcommon-dev` and `wayland-protocols`.
 - Python 3 to prepare and bundle the shortcuts.
 
 ### Windows
