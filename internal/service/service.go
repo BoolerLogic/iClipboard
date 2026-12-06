@@ -47,6 +47,7 @@ type Manager struct {
 	mu         sync.RWMutex
 	state      State
 	server     *http.Server
+	listener   net.Listener
 	mdns       *zeroconf.Server
 	mdnsCancel context.CancelFunc
 	clip       clipboard.Backend
@@ -86,6 +87,7 @@ func (m *Manager) Start(c config.Config) error {
 	api.Shortcuts = m.Shortcuts
 	s := &http.Server{Handler: api.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10}
 	m.server = s
+	m.listener = listener
 	m.state = State{Running: true, Address: address}
 	if c.MDNS {
 		m.mdns, err = discovery.Advertise(c)
@@ -107,6 +109,7 @@ func (m *Manager) Start(c config.Config) error {
 				m.state.Running = false
 				m.state.Error = err.Error()
 				m.server = nil
+				m.listener = nil
 				if m.mdns != nil {
 					m.mdns.Shutdown()
 					m.mdns = nil
@@ -125,15 +128,22 @@ func (m *Manager) Stop() error {
 	defer m.op.Unlock()
 	m.mu.Lock()
 	s := m.server
+	listener := m.listener
 	mdns := m.mdns
 	if m.mdnsCancel != nil {
 		m.mdnsCancel()
 		m.mdnsCancel = nil
 	}
 	m.server = nil
+	m.listener = nil
 	m.mdns = nil
 	m.state = State{}
 	m.mu.Unlock()
+	// Shutdown only closes listeners already registered by Serve. Stop may run
+	// before the Serve goroutine starts, so release our bound socket as well.
+	if listener != nil {
+		defer listener.Close()
+	}
 	if mdns != nil {
 		mdns.Shutdown()
 	}

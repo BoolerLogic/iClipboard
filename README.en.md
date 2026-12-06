@@ -12,7 +12,7 @@ Connect using the computer's IP address or an mDNS `.local` name. To use the sho
 
 ## Downloads
 
-iClipboard releases for Windows, macOS and Linux will be available on [**GitHub Releases**](https://github.com/BoolerLogic/iClipboard/releases). Each release will include four Apple shortcuts in Spanish and four in English, signed by the project maintainer. You can download and install them from the app's **Shortcuts** page.
+iClipboard releases for Windows, macOS and Linux will be available on [**GitHub Releases**](https://github.com/BoolerLogic/iClipboard/releases/). Each release will include four Apple shortcuts in Spanish and four in English, signed by the project maintainer. You can download and install them from the app's **Shortcuts** page.
 
 ## Apple Shortcuts
 

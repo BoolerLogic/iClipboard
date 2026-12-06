@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
@@ -52,5 +53,39 @@ func TestLifecycleAndPortConflict(t *testing.T) {
 	}
 	if err = m.Start(c); err != nil {
 		t.Fatal("restart", err)
+	}
+}
+
+// Stop must release the bound socket even before the Serve goroutine runs.
+func TestStopBeforeServeReleasesPort(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+	address := listener.Addr().String()
+	srv := &http.Server{}
+	manager := New(fakeClipboard{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	// Recreate Start's published state before Serve has registered its listener.
+	manager.server = srv
+	manager.listener = listener
+	manager.state = State{Running: true, Address: address}
+
+	if err := manager.Stop(); err != nil {
+		t.Fatal(err)
+	}
+	replacement, err := net.Listen("tcp", address)
+	if err != nil {
+		t.Fatalf("Stop returned while the previous port was still occupied: %v", err)
+	}
+	defer replacement.Close()
+	if err := srv.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
+		t.Fatalf("late Serve returned %v, want http.ErrServerClosed", err)
+	}
+	if manager.State().Running {
+		t.Fatal("manager still reports a running server")
+	}
+	if err := manager.Stop(); err != nil {
+		t.Fatal("repeated Stop:", err)
 	}
 }

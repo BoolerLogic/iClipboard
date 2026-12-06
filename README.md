@@ -12,7 +12,7 @@ La conexión se realiza mediante la IP del ordenador o un nombre mDNS `.local`. 
 
 ## Descargas
 
-Los lanzamientos de iClipboard para Windows, macOS y Linux estarán en [**GitHub Releases**](https://github.com/BoolerLogic/iClipboard/releases). Cada versión incluirá cuatro atajos en español y cuatro en inglés, firmados por el mantenedor del proyecto. Podrás descargarlos e instalarlos desde la página **Atajos** de la aplicación.
+Los lanzamientos de iClipboard para Windows, macOS y Linux estarán en [**GitHub Releases**](https://github.com/BoolerLogic/iClipboard/releases/). Cada versión incluirá cuatro atajos en español y cuatro en inglés, firmados por el mantenedor del proyecto. Podrás descargarlos e instalarlos desde la página **Atajos** de la aplicación.
 
 ## Atajos de Apple
 
