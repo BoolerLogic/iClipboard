@@ -5,6 +5,8 @@ import io
 from pathlib import Path
 import tarfile
 import tempfile
+import plistlib
+import struct
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -21,6 +23,9 @@ class ReleaseArchiveTests(unittest.TestCase):
                 (root / "FyneApp.toml").write_text('[Details]\nVersion = "1.0.0"\n', "utf-8")
                 executable = "iClipboard.exe" if platform == "windows" else "iClipboard"
                 (root / "bin").mkdir()
+                (root / "internal/ui/assets").mkdir(parents=True)
+                icon = (package_release.ROOT / "internal/ui/assets/icon.png").read_bytes()
+                (root / "internal/ui/assets/icon.png").write_bytes(icon)
                 payload = b"example executable"
                 (root / "bin" / executable).write_bytes(payload)
                 with patch.object(package_release, "ROOT", root), \
@@ -38,7 +43,21 @@ class ReleaseArchiveTests(unittest.TestCase):
                         self.assertEqual(packed.read(member), payload)
                 else:
                     with tarfile.open(archive, "r:gz") as packed:
-                        self.assertEqual(packed.getnames(), [member])
+                        if platform == "darwin":
+                            app = prefix + "/iClipboard.app/Contents/"
+                            self.assertEqual(packed.getnames(), [app+"Info.plist", app+"Resources/icon.icns", app+"MacOS/iClipboard"])
+                            info = plistlib.loads(packed.extractfile(app+"Info.plist").read())
+                            self.assertEqual(info["CFBundleExecutable"], "iClipboard")
+                            self.assertEqual(info["CFBundlePackageType"], "APPL")
+                            self.assertEqual(info["CFBundleIdentifier"], "app.iclipboard.desktop")
+                            self.assertEqual(info["CFBundleShortVersionString"], "1.0.0")
+                            icns = packed.extractfile(app+"Resources/icon.icns").read()
+                            self.assertEqual(icns[:4], b"icns")
+                            self.assertEqual(struct.unpack(">I", icns[4:8])[0], len(icns))
+                            self.assertEqual(icns[16:], icon)
+                            member = app+"MacOS/iClipboard"
+                        else:
+                            self.assertEqual(packed.getnames(), [member])
                         self.assertEqual(packed.getmember(member).mode, 0o755)
                         self.assertEqual(packed.extractfile(member).read(), payload)
                 checksum = archive.with_name(archive.name + ".sha256").read_text("ascii")

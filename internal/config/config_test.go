@@ -75,3 +75,10 @@ func TestListenHostDefaultsAndSavedSettings(t *testing.T) {
 		})
 	}
 }
+
+func TestDefaultMDNSName(t *testing.T) {
+	cfg := Default()
+	if !cfg.MDNS || cfg.MDNSName != "iclipboard" {
+		t.Fatal("default must advertise iclipboard.local")
+	}
+}

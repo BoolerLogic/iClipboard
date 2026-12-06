@@ -77,13 +77,15 @@ func (u *UI) connection() fyne.CanvasObject {
 	}
 	u.customIP.OnChanged = func(string) { u.refreshSaveButton() }
 	u.port.OnChanged = func(string) { u.refreshSaveButton() }
-	networkFields := container.NewGridWithColumns(2,
+	networkFields := container.New(&connectionFieldsLayout{},
 		widget.NewForm(formItem("Interfaz de escucha", u.host)),
 		widget.NewForm(formItem("Puerto", u.port)),
 	)
 	network := card(container.NewVBox(text("Servidor HTTP", 20, ink, true), note("Selecciona la interfaz por la que se conectarán tus dispositivos. «Solo este ordenador» impide el acceso desde el iPhone."), networkFields, u.customIPRow))
 
 	u.name = entry(c.MDNSName)
+	u.name.Wrapping = fyne.TextWrapOff
+	u.name.Scroll = fyne.ScrollHorizontalOnly
 	u.name.Validator = func(value string) error {
 		if u.mdns != nil && !u.mdns.Checked {
 			return nil
@@ -296,7 +298,7 @@ func (l *connectionNameLayout) MinSize(objects []fyne.CanvasObject) fyne.Size {
 	if suffixSize.Height > height {
 		height = suffixSize.Height
 	}
-	return fyne.NewSize(connectionNameWidth(l.entry)+theme.Size(theme.SizeNameInnerPadding)+suffixSize.Width, height)
+	return fyne.NewSize(128+theme.Size(theme.SizeNameInnerPadding)+suffixSize.Width, height)
 }
 
 func connectionNameWidth(field *widget.Entry) float32 {
@@ -307,13 +309,31 @@ func connectionNameWidth(field *widget.Entry) float32 {
 	if value == "" {
 		value = "iclipboard"
 	}
-	width := fyne.MeasureText(value, theme.Size(theme.SizeNameText), fyne.TextStyle{}).Width +
-		theme.Size(theme.SizeNameInnerPadding)*2
+	width := fyne.MeasureText(value, theme.Size(theme.SizeNameText), field.TextStyle).Width +
+		theme.Size(theme.SizeNameInnerPadding)*3 + theme.Size(theme.SizeNameInlineIcon) + 8
 	if width < 128 {
 		width = 128
 	}
-	if width > 320 {
-		width = 320
-	}
 	return width
+}
+
+// Give the interface selector the remaining space while keeping the port compact.
+type connectionFieldsLayout struct{}
+
+func (*connectionFieldsLayout) MinSize(objects []fyne.CanvasObject) fyne.Size {
+	left, right := objects[0].MinSize(), objects[1].MinSize()
+	return fyne.NewSize(left.Width+right.Width+theme.Padding(), max(left.Height, right.Height))
+}
+
+func (*connectionFieldsLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
+	gap := theme.Padding()
+	portWidth := objects[1].MinSize().Width
+	if portWidth < 150 {
+		portWidth = 150
+	}
+	leftWidth := size.Width - portWidth - gap
+	objects[0].Move(fyne.NewPos(0, 0))
+	objects[0].Resize(fyne.NewSize(leftWidth, size.Height))
+	objects[1].Move(fyne.NewPos(leftWidth+gap, 0))
+	objects[1].Resize(fyne.NewSize(portWidth, size.Height))
 }

@@ -1,6 +1,13 @@
 package ui
 
-import "testing"
+import (
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/theme"
+	"fyne.io/fyne/v2/widget"
+	"testing"
+)
 
 func TestCustomIPRequiresValidAddressAndPresetIgnoresCustomInput(t *testing.T) {
 	SetLanguage("es")
@@ -21,5 +28,32 @@ func TestCustomIPRequiresValidAddressAndPresetIgnoresCustomInput(t *testing.T) {
 		if (err == nil) != tc.valid || got != tc.want {
 			t.Fatal(tc.selected, tc.custom, got, err)
 		}
+	}
+}
+
+func TestMDNSFieldGrowsWithTextIncludingValidationSpace(t *testing.T) {
+	a := test.NewApp()
+	defer a.Quit()
+	a.Settings().SetTheme(premiumTheme{})
+	field := widget.NewEntry()
+	field.Validator = func(string) error { return nil }
+	suffix := widget.NewLabel(".local")
+	name := container.New(&connectionNameLayout{entry: field, suffix: suffix}, field, suffix)
+	name.Resize(fyne.NewSize(800, 50))
+	field.OnChanged = func(string) { name.Refresh() }
+	previous := float32(0)
+	for _, value := range []string{"iclipboard", "iclipboard-mi-ordenador", "iclipboard-mi-ordenador-con-un-nombre-muy-largo"} {
+		field.SetText(value)
+		if field.Size().Width <= previous {
+			t.Fatalf("field did not grow for %q: %v", value, field.Size())
+		}
+		required := fyne.MeasureText(value, theme.TextSize(), field.TextStyle).Width + theme.InnerPadding()*3 + theme.IconInlineSize()
+		if field.Size().Width < required {
+			t.Fatalf("field omits text or validation padding: %v < %v", field.Size().Width, required)
+		}
+		if suffix.Position().X != field.Size().Width+theme.InnerPadding() {
+			t.Fatal("suffix is not next to the field")
+		}
+		previous = field.Size().Width
 	}
 }

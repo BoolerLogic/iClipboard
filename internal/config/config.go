@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strings"
 )
 
 const DefaultPort = 8787
@@ -31,17 +30,8 @@ type Config struct {
 
 func Default() Config {
 	home, _ := os.UserHomeDir()
-	host, _ := os.Hostname()
-	host = strings.ToLower(regexp.MustCompile(`[^a-zA-Z0-9-]+`).ReplaceAllString(host, "-"))
-	host = strings.Trim(host, "-")
-	if len(host) > 40 {
-		host = host[:40]
-	}
-	if host == "" {
-		host = "pc"
-	}
 	return Config{Language: "es", Notifications: "transfers", Version: 1, ListenHost: "0.0.0.0", Port: DefaultPort, MDNS: true,
-		MDNSName: "iclipboard-" + host, AutoStart: true,
+		MDNSName: "iclipboard", AutoStart: true,
 		DownloadDir: filepath.Join(home, "Downloads", "iClipboard"),
 		MaxBytes:    20 << 20, MaxPixels: 25_000_000, RequestsPerMinute: 60}
 }

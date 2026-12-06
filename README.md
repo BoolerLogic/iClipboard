@@ -8,7 +8,7 @@
 
 iClipboard conecta el portapapeles de un iPhone o iPad con un ordenador Windows, macOS o Linux. La aplicación de escritorio mantiene un servidor HTTP y permite intercambiar texto e imágenes o guardarlos como archivos.
 
-Por defecto, escucha en todas las interfaces IPv4 (`0.0.0.0`), en el puerto `8787`. Puedes cambiarlo en **Conexión**.
+Por defecto, escucha en todas las interfaces IPv4 (`0.0.0.0`), en el puerto `8787`. El nombre mDNS inicial es `iclipboard.local`. Puedes cambiarlo en **Conexión**.
 
 La conexión se realiza mediante la IP del ordenador o un nombre mDNS `.local`. Para usar los atajos, el iPhone o iPad debe conectarse por Wi-Fi a la misma red local que el ordenador. El servidor no usa contraseña; úsalo solo en redes de confianza y no expongas el puerto a Internet.
 
@@ -16,7 +16,7 @@ La conexión se realiza mediante la IP del ordenador o un nombre mDNS `.local`. 
 
 Los lanzamientos de iClipboard para Windows, macOS y Linux estarán en [**GitHub Releases**](https://github.com/BoolerLogic/iClipboard/releases/). Cada versión incluirá cuatro atajos en español y cuatro en inglés, firmados por el mantenedor del proyecto. Podrás descargarlos e instalarlos desde la página **Atajos** de la aplicación.
 
-Las descargas contienen únicamente el ejecutable. En Mac, elige `mac-arm64` para Apple Silicon (M1 o posterior) o `mac-amd64` para Intel. Los avisos legales están disponibles en **Licencias**, dentro de la aplicación.
+Las descargas contienen el ejecutable en Windows y Linux, y `iClipboard.app` en Mac. Arrastra la aplicación a Aplicaciones y ábrela desde Finder, sin terminal. En Mac, elige `mac-arm64` para Apple Silicon (M1 o posterior) o `mac-amd64` para Intel. Los avisos legales están disponibles en **Licencias**, dentro de la aplicación.
 
 ## Atajos de Apple
 
@@ -94,6 +94,8 @@ CGO_ENABLED=1 go build -trimpath -ldflags "-s -w -H windowsgui" -o bin/iClipboar
 mkdir -p bin
 CGO_ENABLED=1 go build -trimpath -ldflags "-s -w" -o bin/iClipboard ./cmd/iclipboard
 ```
+
+Para generar en un Mac el paquete con `iClipboard.app`, ejecuta después de compilar `python3 tools/package_release.py`. El archivo se crea en `dist/release/`.
 
 ## Licencia
 

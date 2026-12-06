@@ -8,7 +8,7 @@
 
 iClipboard connects the clipboard on an iPhone or iPad with a Windows, macOS or Linux computer. The desktop app runs an HTTP server that lets you transfer text and images or save them as files.
 
-By default, the app listens on all IPv4 interfaces (`0.0.0.0`), on port `8787`. You can change this under **Connection**.
+By default, the app listens on all IPv4 interfaces (`0.0.0.0`), on port `8787`. The default mDNS name is `iclipboard.local`. You can change these settings under **Connection**.
 
 Connect using the computer's IP address or an mDNS `.local` name. To use the shortcuts, the iPhone or iPad must be connected over Wi-Fi to the same local network as the computer. The server has no password; use it only on trusted networks and do not expose its port to the Internet.
 
@@ -16,7 +16,7 @@ Connect using the computer's IP address or an mDNS `.local` name. To use the sho
 
 iClipboard releases for Windows, macOS and Linux will be available on [**GitHub Releases**](https://github.com/BoolerLogic/iClipboard/releases/). Each release will include four Apple shortcuts in Spanish and four in English, signed by the project maintainer. You can download and install them from the app's **Shortcuts** page.
 
-Downloads contain only the executable. On Mac, choose `mac-arm64` for Apple Silicon (M1 or later) or `mac-amd64` for Intel. Legal notices are available under **Licenses** in the app.
+Downloads contain the executable on Windows and Linux, and `iClipboard.app` on Mac. Drag the app to Applications and open it from Finder, without a terminal. On Mac, choose `mac-arm64` for Apple Silicon (M1 or later) or `mac-amd64` for Intel. Legal notices are available under **Licenses** in the app.
 
 ## Apple Shortcuts
 
@@ -94,6 +94,8 @@ CGO_ENABLED=1 go build -trimpath -ldflags "-s -w -H windowsgui" -o bin/iClipboar
 mkdir -p bin
 CGO_ENABLED=1 go build -trimpath -ldflags "-s -w" -o bin/iClipboard ./cmd/iclipboard
 ```
+
+To package `iClipboard.app` on a Mac, run `python3 tools/package_release.py` after building. The archive is created in `dist/release/`.
 
 ## License
 

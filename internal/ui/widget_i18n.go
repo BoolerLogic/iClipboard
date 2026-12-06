@@ -21,7 +21,7 @@ var widgetSpanish = map[string]string{
 	"Enter filename": "Escribe el nombre del archivo", "Error": "Error",
 	"Favourites": "Favoritos", "File": "Archivo", "Folder": "Carpeta",
 	"New Folder": "Nueva carpeta", "No": "No", "OK": "Aceptar", "Open": "Abrir",
-	"Paste": "Pegar", "Quit": "Salir y terminar", "Redo": "Rehacer", "Save": "Guardar",
+	"Paste": "Pegar", "Quit": "Salir y terminar proceso", "Redo": "Rehacer", "Save": "Guardar",
 	"Select all": "Seleccionar todo", "Show Hidden Files": "Mostrar archivos ocultos",
 	"Undo": "Deshacer", "Yes": "Sí", "file.name": "Nombre", "file.parent": "Carpeta superior",
 }
