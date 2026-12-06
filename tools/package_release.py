@@ -15,7 +15,7 @@ LICENSE_NAME = re.compile(r"(^|[-_.])(licen[cs]e|copying|notice|ofl|patents|copy
 
 
 def go(*args):
-    return subprocess.check_output(["go", *args], cwd=ROOT, text=True).strip()
+    return subprocess.check_output(["go", *args], cwd=ROOT, text=True, encoding="utf-8").strip()
 
 
 def notices(go_root):
