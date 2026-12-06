@@ -68,3 +68,42 @@ func TestDockNativeReopenAndQuitCallbacks(t *testing.T) {
 		t.Fatal("native quit did not reach the process shutdown callback")
 	}
 }
+
+func TestDockNativeMinimizeTrayAndFocus(t *testing.T) {
+	dockNativeTestWindows(0)
+	defer dockNativeTestWindows(3)
+	setDockVisible(true)
+	focusMainWindow()
+	deadline := time.Now().Add(3 * time.Second)
+	for dockNativeTestWindowState()&6 != 6 {
+		if time.Now().After(deadline) {
+			t.Fatal("main Cocoa window was not shown and focused")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	dockNativeTestWindows(1)
+	if dockTestPolicy() != 0 {
+		t.Fatal("minimizing changed Regular policy")
+	}
+	if dockNativeTestWindowState()&1 == 0 {
+		t.Fatal("test window was not minimized")
+	}
+	focusMainWindow()
+	deadline = time.Now().Add(3 * time.Second)
+	for dockNativeTestWindowState()&1 != 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("reopening failed to restore a minimized Cocoa window")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	setDockVisible(false)
+	dockNativeTestWindows(2)
+	if dockTestPolicy() != 1 {
+		t.Fatal("the secondary tray window restored the Dock icon")
+	}
+	setDockVisible(true)
+	focusMainWindow()
+	if dockTestPolicy() != 0 {
+		t.Fatal("reopening failed to restore Regular policy")
+	}
+}

@@ -13,8 +13,8 @@ static NSUInteger dockRevision = 0;
 static id launchObserver = nil;
 
 static void dockOnMain(void (^work)(void)) {
-    if ([NSThread isMainThread]) work();
-    else dispatch_async(dispatch_get_main_queue(), work);
+    if ([NSThread isMainThread]) { @autoreleasepool { work(); } }
+    else dispatch_async(dispatch_get_main_queue(), ^{ @autoreleasepool { work(); } });
 }
 
 static void dockApply(void) {
