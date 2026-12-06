@@ -77,7 +77,7 @@ func TestDockNativeMinimizeTrayAndFocus(t *testing.T) {
 	deadline := time.Now().Add(3 * time.Second)
 	for dockNativeTestWindowState()&6 != 6 {
 		if time.Now().After(deadline) {
-			t.Fatal("main Cocoa window was not shown and focused")
+			t.Fatalf("main Cocoa window was not shown and focused: state=%d policy=%d", dockNativeTestWindowState(), dockTestPolicy())
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
@@ -85,8 +85,12 @@ func TestDockNativeMinimizeTrayAndFocus(t *testing.T) {
 	if dockTestPolicy() != 0 {
 		t.Fatal("minimizing changed Regular policy")
 	}
-	if dockNativeTestWindowState()&1 == 0 {
-		t.Fatal("test window was not minimized")
+	deadline = time.Now().Add(3 * time.Second)
+	for dockNativeTestWindowState()&1 == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("test window was not minimized")
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 	focusMainWindow()
 	deadline = time.Now().Add(3 * time.Second)

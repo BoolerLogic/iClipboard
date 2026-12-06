@@ -21,6 +21,7 @@ static void dockTestWindows(int operation) {
             testMainWindow = [[NSWindow alloc] initWithContentRect:frame styleMask:style backing:NSBackingStoreBuffered defer:NO];
             [testMainWindow setReleasedWhenClosed:NO];
             [testMainWindow setTitle:@"iClipboard"];
+            [testMainWindow orderFront:nil];
             testTrayWindow = [[NSWindow alloc] initWithContentRect:frame styleMask:style backing:NSBackingStoreBuffered defer:NO];
             [testTrayWindow setReleasedWhenClosed:NO];
             [testTrayWindow setTitle:@"iClipboard-tray-native-test"];
@@ -45,7 +46,13 @@ static int dockTestWindowState(void) {
     return state;
 }
 static void dockTestPump(void) {
-    @autoreleasepool { CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.01, true); }
+    @autoreleasepool {
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.01, true);
+        NSEvent *event;
+        while ((event = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate distantPast]
+                      inMode:NSDefaultRunLoopMode dequeue:YES])) [NSApp sendEvent:event];
+        [NSApp updateWindows];
+    }
 }
 */
 import "C"

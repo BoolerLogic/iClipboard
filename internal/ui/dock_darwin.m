@@ -105,17 +105,28 @@ void iclipboardDockSetVisible(int visible) {
     });
 }
 
+static void dockFocusWindow(void) {
+    if (!dockVisible) return;
+    for (NSWindow *window in [NSApp windows]) {
+        if ([[window title] isEqualToString:@"iClipboard"]) {
+            if ([window isMiniaturized]) [window deminiaturize:nil];
+            [window makeKeyAndOrderFront:nil];
+            [NSApp activateIgnoringOtherApps:YES];
+            break;
+        }
+    }
+}
+
 void iclipboardDockFocus(void) {
     dockOnMain(^{
-        if (!dockVisible) return;
-        [NSApp activateIgnoringOtherApps:YES];
-        for (NSWindow *window in [NSApp windows]) {
-            if ([[window title] isEqualToString:@"iClipboard"]) {
-                if ([window isMiniaturized]) [window deminiaturize:nil];
-                [window makeKeyAndOrderFront:nil];
-                break;
+        dockFocusWindow();
+        NSUInteger revision = dockRevision;
+        // Accessory -> Regular may need a native event turn before focus sticks.
+        dispatch_async(dispatch_get_main_queue(), ^{
+            @autoreleasepool {
+                if (dockRevision == revision) dockFocusWindow();
             }
-        }
+        });
     });
 }
 
