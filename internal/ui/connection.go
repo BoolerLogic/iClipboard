@@ -77,9 +77,10 @@ func (u *UI) connection() fyne.CanvasObject {
 	}
 	u.customIP.OnChanged = func(string) { u.refreshSaveButton() }
 	u.port.OnChanged = func(string) { u.refreshSaveButton() }
-	networkFields := container.New(&connectionFieldsLayout{},
-		widget.NewForm(formItem("Interfaz de escucha", u.host)),
-		widget.NewForm(formItem("Puerto", u.port)),
+	portField := container.NewGridWrap(fyne.NewSize(200, u.port.MinSize().Height), u.port)
+	networkFields := widget.NewForm(
+		formItem("Interfaz de escucha", u.host),
+		formItem("Puerto", container.NewHBox(portField)),
 	)
 	network := card(container.NewVBox(text("Servidor HTTP", 20, ink, true), note("Selecciona la interfaz por la que se conectarán tus dispositivos. «Solo este ordenador» impide el acceso desde el iPhone."), networkFields, u.customIPRow))
 
@@ -315,25 +316,4 @@ func connectionNameWidth(field *widget.Entry) float32 {
 		width = 128
 	}
 	return width
-}
-
-// Give the interface selector the remaining space while keeping the port compact.
-type connectionFieldsLayout struct{}
-
-func (*connectionFieldsLayout) MinSize(objects []fyne.CanvasObject) fyne.Size {
-	left, right := objects[0].MinSize(), objects[1].MinSize()
-	return fyne.NewSize(left.Width+right.Width+theme.Padding(), max(left.Height, right.Height))
-}
-
-func (*connectionFieldsLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
-	gap := theme.Padding()
-	portWidth := objects[1].MinSize().Width
-	if portWidth < 150 {
-		portWidth = 150
-	}
-	leftWidth := size.Width - portWidth - gap
-	objects[0].Move(fyne.NewPos(0, 0))
-	objects[0].Resize(fyne.NewSize(leftWidth, size.Height))
-	objects[1].Move(fyne.NewPos(leftWidth+gap, 0))
-	objects[1].Resize(fyne.NewSize(portWidth, size.Height))
 }
