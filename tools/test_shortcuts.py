@@ -1,7 +1,7 @@
 """Check draft structure and variable references; this is not Apple runtime validation."""
 import json
 import plistlib
-from generate_shortcuts import ROOT, LOCALES, MODES, workflow
+from generate_shortcuts import ROOT, LOCALES, MODES, action_output, output_text, workflow
 
 
 def walk(value):
@@ -74,7 +74,13 @@ for language, locale in LOCALES.items():
                              "CoercionItemClass": "WFStringContentItem"}
                         ]
                         assert params["WFCondition"] == 4
-                        assert params["WFConditionalActionString"] in ("text", "image")
+                        comparison = params["WFConditionalActionString"]
+                        if isinstance(comparison, str):
+                            assert comparison in ("text", "image")
+                        else:
+                            assert shortcut_id in ("send", "save_pc")
+                            assert comparison["WFSerializationType"] == "WFTextTokenString"
+                            assert comparison["Value"]["string"] == "\ufffc"
                     stack.append(group)
                 else:
                     assert stack and stack[-1] == group
@@ -85,6 +91,47 @@ for language, locale in LOCALES.items():
         requests = [i for i, a in enumerate(actions) if a["WFWorkflowActionIdentifier"].endswith(".downloadurl")]
         for i in requests:
             assert actions[i+1]["WFWorkflowActionParameters"]["WFDictionaryKey"] == "kind"
+
+        if shortcut_id in ("send", "save_pc"):
+            # Trace both upload paths. Only actual URL items go through Text;
+            # images, RTF and ordinary text must still reach Base64 unchanged.
+            clipboard_index = identifiers.index("is.workflow.actions.getclipboard")
+            clipboard = actions[clipboard_index]
+            transfer = actions[clipboard_index + 1:requests[0]]
+            assert [a["WFWorkflowActionIdentifier"].rsplit(".", 1)[-1] for a in transfer] == [
+                "getitemtype", "url", "getitemtype", "conditional", "gettext",
+                "base64encode", "conditional", "base64encode", "conditional",
+            ]
+            actual_type, reference, reference_type, branch, url_text, url_encode, otherwise, raw_encode, end = transfer
+            assert actual_type["WFWorkflowActionParameters"]["WFInput"] == action_output(clipboard)
+            assert reference["WFWorkflowActionParameters"]["WFURLActionURL"] == "https://example.invalid/"
+            assert reference_type["WFWorkflowActionParameters"]["WFInput"] == action_output(reference)
+            branch_params = branch["WFWorkflowActionParameters"]
+            assert branch_params["WFInput"]["Variable"]["Value"]["OutputUUID"] == actual_type["WFWorkflowActionParameters"]["UUID"]
+            # Both sides are computed by Get Type on this device. No translated
+            # names such as URL, Text, Image or Imagen are used in the comparison.
+            assert branch_params["WFConditionalActionString"] == output_text(reference_type)
+            assert url_text["WFWorkflowActionParameters"]["WFTextActionText"] == output_text(clipboard, force_text=True)
+            assert url_encode["WFWorkflowActionParameters"]["WFInput"] == action_output(url_text)
+            assert raw_encode["WFWorkflowActionParameters"]["WFInput"] == action_output(clipboard)
+            for encode in (url_encode, raw_encode):
+                assert encode["WFWorkflowActionParameters"]["WFEncodeMode"] == "Encode"
+                assert encode["WFWorkflowActionParameters"]["WFBase64LineBreakMode"] == "None"
+            for control, mode in ((branch, 0), (otherwise, 1), (end, 2)):
+                params = control["WFWorkflowActionParameters"]
+                assert params["WFControlFlowMode"] == mode
+                assert params["GroupingIdentifier"] == branch_params["GroupingIdentifier"]
+            assert actions[requests[0]]["WFWorkflowActionParameters"]["WFRequestVariable"] == action_output(end)
+            # The URL reference never reaches an encoder or a network action.
+            assert len(requests) == 1
+            request = actions[requests[0]]["WFWorkflowActionParameters"]
+            assert request["WFHTTPMethod"] == "POST"
+            assert request["WFHTTPBodyType"] == "File"
+            assert request["WFURL"]["Value"]["string"] == (
+                "\ufffc/v1/clipboard" if shortcut_id == "send" else "\ufffc/v1/files"
+            )
+        else:
+            assert "is.workflow.actions.getitemtype" not in identifiers
 
         questions = draft["WFWorkflowImportQuestions"]
         assert questions[0]["Text"] == locale["host_question"]

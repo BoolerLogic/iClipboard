@@ -32,7 +32,12 @@ to the same local network as the computer. For an IPv6 address, include brackets
 
 All eight variants are stored as editable shortcut drafts, with names and setup
 questions localized in each file. The generator applies the shared Wi-Fi preflight
-to every draft, and the text-save shortcut stores plain text as a .txt file in Files. Changing the iPhone language does not change the language of an installed shortcut.
+to every draft. Send to PC and Save on PC compare the clipboard type with the type
+of a reference URL created locally (it is never opened or downloaded). URL addresses
+are explicitly converted to text before Base64 encoding; other content keeps its
+existing encoding path. The type comparison does not depend on the device language.
+The text-save shortcut stores plain text as a .txt file in Files. Changing the iPhone
+language does not change the language of an installed shortcut.
 
 Apple signing can fail temporarily. The script retries Apple's HTTP 500 response up
 to three times, records a log for every draft and continues with the remaining files.

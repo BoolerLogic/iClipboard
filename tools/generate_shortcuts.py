@@ -2,7 +2,7 @@
 from copy import deepcopy
 from pathlib import Path
 import plistlib
-from uuid import uuid4
+from uuid import UUID, uuid4, uuid5
 
 ROOT = Path(__file__).resolve().parents[1]
 MODES = ("send", "receive", "save_pc", "save_iphone")
@@ -114,6 +114,85 @@ def add_wifi_preflight(draft, language):
         question["ActionIndex"] += 2
 
 
+def action_output(action):
+    return {
+        "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": action["WFWorkflowActionParameters"]["UUID"],
+        },
+        "WFSerializationType": "WFTextTokenAttachment",
+    }
+
+
+def output_text(action, force_text=False):
+    value = action_output(action)["Value"]
+    if force_text:
+        value["Aggrandizements"] = [
+            {"Type": "WFCoercionVariableAggrandizement",
+             "CoercionItemClass": "WFStringContentItem"}
+        ]
+    return {
+        "Value": {"string": "\ufffc", "attachmentsByRange": {"{0, 1}": value}},
+        "WFSerializationType": "WFTextTokenString",
+    }
+
+
+def prepare_url_transfer(draft):
+    """Encode URL addresses as text; keep the original bytes for other content.
+
+    Compare two Get Type results instead of hard-coding localized type names.
+    The reference URL is a value only: no action opens or fetches it.
+    """
+    actions = draft["WFWorkflowActions"]
+    clipboard = next(a for a in actions
+                     if a["WFWorkflowActionIdentifier"] == "is.workflow.actions.getclipboard")
+    clipboard_uuid = clipboard["WFWorkflowActionParameters"]["UUID"]
+    result_uuid = str(uuid5(UUID(clipboard_uuid), "iclipboard.url-as-text.v1")).upper()
+    if any(a["WFWorkflowActionParameters"]["UUID"] == result_uuid for a in actions):
+        return
+
+    encoders = [(i, a) for i, a in enumerate(actions)
+                if a["WFWorkflowActionIdentifier"] == "is.workflow.actions.base64encode"]
+    if len(encoders) != 1:
+        raise ValueError("An outgoing shortcut must have one original Base64 action.")
+    encode_index, original_encode = encoders[0]
+    if original_encode["WFWorkflowActionParameters"]["WFInput"] != action_output(clipboard):
+        raise ValueError("The original Base64 action must encode the clipboard directly.")
+    request = actions[encode_index + 1]
+    request_params = request["WFWorkflowActionParameters"]
+    if (request["WFWorkflowActionIdentifier"] != "is.workflow.actions.downloadurl"
+            or request_params.get("WFRequestVariable") != action_output(original_encode)):
+        raise ValueError("The upload must use the original Base64 action's output.")
+
+    actual_type = new_action("getitemtype", {"WFInput": action_output(clipboard)})
+    reference_url = new_action("url", {"WFURLActionURL": "https://example.invalid/"})
+    reference_type = new_action("getitemtype", {"WFInput": action_output(reference_url)})
+    group = str(uuid4()).upper()
+    condition = new_action("conditional", {
+        "WFControlFlowMode": 0,
+        "GroupingIdentifier": group,
+        "WFInput": wifi_condition_input(actual_type["WFWorkflowActionParameters"]["UUID"]),
+        "WFCondition": 4,
+        "WFConditionalActionString": output_text(reference_type),
+    })
+    url_text = new_action("gettext", {"WFTextActionText": output_text(clipboard, force_text=True)})
+    text_encode = new_action("base64encode", {
+        "WFInput": action_output(url_text),
+        "WFEncodeMode": "Encode",
+        "WFBase64LineBreakMode": "None",
+    })
+    otherwise = new_action("conditional", {"WFControlFlowMode": 1, "GroupingIdentifier": group})
+    result = new_action("conditional", {"WFControlFlowMode": 2, "GroupingIdentifier": group})
+    result["WFWorkflowActionParameters"]["UUID"] = result_uuid
+    replacement = [actual_type, reference_url, reference_type, condition,
+                   url_text, text_encode, otherwise, original_encode, result]
+    actions[encode_index:encode_index + 1] = replacement
+    request_params["WFRequestVariable"] = action_output(result)
+    for question in draft.get("WFWorkflowImportQuestions", []):
+        if question["ActionIndex"] >= encode_index:
+            question["ActionIndex"] += len(replacement) - 1
+
+
 def prepare_text_file(draft):
     actions = draft["WFWorkflowActions"]
     unsupported = {
@@ -152,6 +231,8 @@ def workflow(shortcut_id, language):
     draft = plistlib.loads(path.read_bytes())
     add_wifi_preflight(draft, language)
     draft["WFWorkflowName"] = LOCALES[language]["names"][shortcut_id]
+    if shortcut_id in ("send", "save_pc"):
+        prepare_url_transfer(draft)
     if shortcut_id == "save_iphone":
         prepare_text_file(draft)
     return draft
@@ -164,6 +245,7 @@ def main():
             draft = workflow(shortcut_id, language)
             path.write_bytes(plistlib.dumps(draft, fmt=plistlib.FMT_BINARY, sort_keys=False))
     print("Prepared all 8 English and Spanish shortcuts with a Wi-Fi preflight.")
+    print("Outgoing URLs are encoded as text using a language-independent type comparison.")
     print("The iPhone text-save shortcut stores plain text as a .txt file.")
 
 
