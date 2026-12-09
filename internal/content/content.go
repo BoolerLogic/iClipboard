@@ -27,7 +27,9 @@ var ErrUnsupported = errors.New("unsupported content; send UTF-8 text or PNG/JPE
 func Inspect(data []byte) (detected, guess, prefix string) {
 	detected = http.DetectContentType(data)
 	guess = detected
-	if len(data) >= 12 && string(data[4:8]) == "ftyp" {
+	if isFlatRTFD(data) {
+		guess = "application/x-apple-rtfd (flattened RTFD)"
+	} else if len(data) >= 12 && string(data[4:8]) == "ftyp" {
 		brand := strings.TrimRight(string(data[8:12]), "\x00 ")
 		switch {
 		case strings.HasPrefix(brand, "hei"), brand == "mif1", brand == "msf1":
@@ -88,7 +90,16 @@ func Parse(data []byte, mime string, maxBytes, maxPixels int64) (Item, error) {
 		}
 		return Parse(decoded, mime, maxBytes, maxPixels)
 	}
-	if text, ok := plainRTF(data); ok {
+	if rtf, matched, err := unwrapRTFD(data); matched {
+		if err != nil {
+			return Item{}, err
+		}
+		data = rtf
+	}
+	if text, ok, err := plainRTF(data, maxBytes); ok {
+		if err != nil {
+			return Item{}, err
+		}
 		if !utf8.Valid(text) || bytes.ContainsRune(text, 0) {
 			return Item{}, errors.New("invalid RTF text")
 		}

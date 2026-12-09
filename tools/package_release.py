@@ -6,11 +6,11 @@ import plistlib
 import re
 import shutil
 import struct
+import sys
 import subprocess
 import tarfile
 import tempfile
 import tomllib
-import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -49,13 +49,24 @@ def package_macos(binary, details, target, prefix):
         icon = b"icns" + struct.pack(">I", len(png)+16) + b"ic09" + struct.pack(">I", len(png)+8) + png
         (contents / "Resources" / "icon.icns").write_bytes(icon)
         sign_macos_app(app)
-        # Archive the signed files as they are; do not rebuild or edit the bundle.
-        def permissions(info):
-            info.mode = 0o755 if info.isdir() or info.name.endswith("/Contents/MacOS/iClipboard") else 0o644
-            return info
+        # Build after signing; dmgbuild copies the bundle with macOS ditto.
+        # Stage the DMG so a failed build or checksum verification is not published.
+        with tempfile.TemporaryDirectory(prefix=".dmg-", dir=target.parent) as staging:
+            staged = Path(staging) / target.name
+            build_macos_dmg(app, staged)
+            staged.replace(target)
 
-        with tarfile.open(target, "w:gz") as archive:
-            archive.add(app, arcname=prefix + "/iClipboard.app", filter=permissions)
+
+def build_macos_dmg(app, target):
+    background = ROOT / "build/macos/background.png"
+    if not background.is_file() or not background.with_name("background@2x.png").is_file():
+        raise FileNotFoundError("Missing Mac installer backgrounds")
+    subprocess.run([
+        sys.executable, "-m", "dmgbuild", "-s", str(ROOT / "tools/dmg_settings.py"),
+        "-D", "app=" + str(app), "-D", "background=" + str(background),
+        "iClipboard", str(target),
+    ], check=True)
+    subprocess.run(["hdiutil", "verify", str(target)], check=True)
 
 
 def main():
@@ -76,10 +87,10 @@ def main():
     prefix = f"iClipboard-{version}-{system}-{arch}"
     destination = ROOT / "dist" / "release"
     destination.mkdir(parents=True, exist_ok=True)
-    target = destination / (prefix + (".zip" if platform == "windows" else ".tar.gz"))
+    extension = {"windows": ".exe", "darwin": ".dmg"}.get(platform, ".tar.gz")
+    target = destination / (prefix + extension)
     if platform == "windows":
-        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.write(binary, prefix + "/" + executable)
+        shutil.copyfile(binary, target)
     elif platform == "darwin":
         package_macos(binary, details, target, prefix)
     else:
@@ -90,7 +101,7 @@ def main():
                 archive.addfile(info, source)
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
     target.with_name(target.name + ".sha256").write_bytes(f"{digest}  {target.name}\n".encode("ascii"))
-    print(f"Created {target.name} containing " + ("locally signed iClipboard.app." if platform == "darwin" else executable + "."))
+    print(f"Created {target.name} containing " + ("a drag-to-Applications installer." if platform == "darwin" else executable + "."))
 
 
 if __name__ == "__main__":

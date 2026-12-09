@@ -16,7 +16,7 @@ Connect using the computer's IP address or an mDNS `.local` name. To use the sho
 
 iClipboard releases for Windows, macOS and Linux will be available on [**GitHub Releases**](https://github.com/BoolerLogic/iClipboard/releases/). Each release will include four Apple shortcuts in Spanish and four in English, signed by the project maintainer. You can download and install them from the app's **Shortcuts** page.
 
-Downloads contain the executable on Windows and Linux, and `iClipboard.app` on Mac. Drag the app to Applications and open it from Finder, without a terminal. On Mac, choose `mac-arm64` for Apple Silicon (M1 or later) or `mac-amd64` for Intel. Legal notices are available under **Licenses** in the app.
+Windows is distributed as a direct `.exe` download, without a ZIP. On Mac, open the `.dmg` and drag **iClipboard** onto the **Applications** shortcut. Eject the disk image, then open the app from Applications. Choose `mac-arm64` for Apple Silicon (M1 or later) or `mac-amd64` for Intel. Linux keeps the executable inside a `.tar.gz` archive.
 
 On Mac we use a free local (ad-hoc) signature, without an Apple account or notarization. If macOS blocks the first launch, go to **System Settings → Privacy & Security → Open Anyway** and confirm. [Apple instructions](https://support.apple.com/en-us/102445).
 
@@ -69,7 +69,7 @@ This copies them into the resources that Go embeds in the executable. Then rebui
 - Windows: MinGW-w64 GCC available in `PATH`.
 - macOS: Xcode Command Line Tools.
 - Linux: GCC or Clang, `pkg-config`, and the X11, OpenGL and Wayland development libraries. On Ubuntu/Debian: `libgl1-mesa-dev`, `xorg-dev`, `libwayland-dev`, `libxkbcommon-dev` and `wayland-protocols`.
-- Python 3.11 or later to prepare shortcuts and release packages.
+- Python 3.11 or later to prepare shortcuts and release packages. To create a DMG on a Mac: `python3 -m pip install -r tools/requirements-dmg.txt`.
 
 If you update dependencies, regenerate the embedded notices with `python3 tools/bundle_licenses.py` before building.
 
@@ -97,7 +97,7 @@ mkdir -p bin
 CGO_ENABLED=1 go build -trimpath -ldflags "-s -w" -o bin/iClipboard ./cmd/iclipboard
 ```
 
-To package `iClipboard.app` on a Mac, run `python3 tools/package_release.py` after building. The archive is created in `dist/release/`.
+After building, `python3 tools/package_release.py` prepares the download in `dist/release/`: a direct `.exe` on Windows, a `.dmg` on Mac and a `.tar.gz` on Linux. The DMG is created on a Mac with a locally signed app, an instruction background and an Applications shortcut; no Apple account is needed. Standard and Retina backgrounds are in `build/macos/`; regenerate them with `python3 tools/render_dmg_background.py` if Pillow is installed.
 
 ## License
 

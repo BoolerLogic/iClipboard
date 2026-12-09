@@ -33,7 +33,7 @@ func (u *UI) build(selected int) {
 	u.languageES = widget.NewButton(T("Espa\u00f1ol"), func() { u.switchLanguage("es") })
 	u.refreshLanguageButtons()
 	language := container.NewVBox(text(T("Idioma"), 12, muted, true), container.NewGridWithColumns(2, u.languageEN, u.languageES))
-	bottom := container.NewVBox(language, buttonIcon("Licencias", theme.InfoIcon(), u.showLicenses), buttonIcon("Salir y terminar proceso", theme.LogoutIcon(), u.quit), text("iClipboard \u00b7 1.0.5", 11, muted, false))
+	bottom := container.NewVBox(language, buttonIcon("Salir y terminar proceso", theme.LogoutIcon(), u.quit), text("iClipboard \u00b7 1.0.6", 11, muted, false))
 	sidebar := container.NewBorder(container.NewVBox(brand, padded(widget.NewSeparator(), 10)), bottom, nil, nil, navigation)
 	bg := canvas.NewRectangle(premiumTheme{}.Color(theme.ColorNameInputBackground, 0))
 	bg.SetMinSize(fyne.NewSize(220, 0))

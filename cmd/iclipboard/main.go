@@ -15,6 +15,7 @@ import (
 	core "iclipboard/internal/app"
 	"iclipboard/internal/config"
 	"iclipboard/internal/instance"
+	_ "iclipboard/internal/licenses" // Retain third-party notices without exposing a UI.
 	"iclipboard/internal/shutdown"
 	"iclipboard/internal/ui"
 )

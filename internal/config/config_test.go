@@ -82,3 +82,41 @@ func TestDefaultMDNSName(t *testing.T) {
 		t.Fatal("default must advertise iclipboard.local")
 	}
 }
+
+func TestTransferLimitsAndMigration(t *testing.T) {
+	for _, tc := range []struct {
+		name, json            string
+		wantBytes, wantPixels int64
+	}{
+		{"first launch", "", 64 << 20, 50_000_000},
+		{"missing fields", `{}`, 64 << 20, 50_000_000},
+		{"old defaults", `{"max_bytes":20971520,"max_pixels":25000000}`, 64 << 20, 50_000_000},
+		{"new defaults", `{"max_bytes":67108864,"max_pixels":50000000}`, 64 << 20, 50_000_000},
+		{"custom policy", `{"max_bytes":8388608,"max_pixels":12000000}`, 8 << 20, 12_000_000},
+		{"custom bytes", `{"max_bytes":33554432,"max_pixels":25000000}`, 32 << 20, 25_000_000},
+		{"custom pixels", `{"max_bytes":20971520,"max_pixels":48000000}`, 20 << 20, 48_000_000},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.json")
+			if tc.json != "" {
+				if err := os.WriteFile(path, []byte(tc.json), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			cfg, err := Load(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.MaxBytes != tc.wantBytes || cfg.MaxPixels != tc.wantPixels {
+				t.Fatalf("limits = %d bytes, %d pixels; want %d, %d", cfg.MaxBytes, cfg.MaxPixels, tc.wantBytes, tc.wantPixels)
+			}
+			if err := Save(path, cfg); err != nil {
+				t.Fatal(err)
+			}
+			again, err := Load(path)
+			if err != nil || again != cfg {
+				t.Fatal("limits changed after save and reload", err)
+			}
+		})
+	}
+}

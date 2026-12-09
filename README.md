@@ -16,7 +16,7 @@ La conexión se realiza mediante la IP del ordenador o un nombre mDNS `.local`. 
 
 Los lanzamientos de iClipboard para Windows, macOS y Linux estarán en [**GitHub Releases**](https://github.com/BoolerLogic/iClipboard/releases/). Cada versión incluirá cuatro atajos en español y cuatro en inglés, firmados por el mantenedor del proyecto. Podrás descargarlos e instalarlos desde la página **Atajos** de la aplicación.
 
-Las descargas contienen el ejecutable en Windows y Linux, y `iClipboard.app` en Mac. Arrastra la aplicación a Aplicaciones y ábrela desde Finder, sin terminal. En Mac, elige `mac-arm64` para Apple Silicon (M1 o posterior) o `mac-amd64` para Intel. Los avisos legales están disponibles en **Licencias**, dentro de la aplicación.
+Windows se distribuye como `.exe` directo, sin ZIP. En Mac, descarga el `.dmg`, ábrelo y arrastra **iClipboard** al acceso de **Aplicaciones**. Después expulsa la imagen y abre la app desde Aplicaciones. Elige `mac-arm64` para Apple Silicon (M1 o posterior) o `mac-amd64` para Intel. Linux mantiene el ejecutable dentro de un `.tar.gz`.
 
 En Mac usamos una firma local gratuita (ad hoc), sin cuenta de Apple ni notarización. Tras abrir la app por primera vez, si macOS la bloquea, ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente** y confirma. [Instrucciones de Apple](https://support.apple.com/es-lamr/102445).
 
@@ -69,7 +69,7 @@ El comando los integra en los recursos que Go incorpora al ejecutable. Después,
 - Windows: GCC de MinGW-w64 en `PATH`.
 - macOS: Xcode Command Line Tools.
 - Linux: GCC o Clang, `pkg-config` y bibliotecas de desarrollo de X11, OpenGL y Wayland. En Ubuntu/Debian: `libgl1-mesa-dev`, `xorg-dev`, `libwayland-dev`, `libxkbcommon-dev` y `wayland-protocols`.
-- Python 3.11 o posterior para preparar atajos y paquetes de distribución.
+- Python 3.11 o posterior para preparar atajos y paquetes de distribución. Para generar el DMG en un Mac: `python3 -m pip install -r tools/requirements-dmg.txt`.
 
 Si actualizas dependencias, regenera los avisos integrados con `python3 tools/bundle_licenses.py` antes de compilar.
 
@@ -97,7 +97,7 @@ mkdir -p bin
 CGO_ENABLED=1 go build -trimpath -ldflags "-s -w" -o bin/iClipboard ./cmd/iclipboard
 ```
 
-Para generar en un Mac el paquete con `iClipboard.app`, ejecuta después de compilar `python3 tools/package_release.py`. El archivo se crea en `dist/release/`.
+Después de compilar, `python3 tools/package_release.py` prepara la descarga en `dist/release/`: `.exe` directo en Windows, `.dmg` en Mac y `.tar.gz` en Linux. El DMG se genera en un Mac, con la app firmada localmente, un fondo con instrucciones y el acceso a Aplicaciones; no necesita cuenta de Apple. Los fondos normal y Retina están en `build/macos/`; se pueden regenerar con `python3 tools/render_dmg_background.py` si tienes Pillow instalado.
 
 ## Licencia
 

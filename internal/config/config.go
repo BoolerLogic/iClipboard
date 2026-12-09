@@ -11,7 +11,11 @@ import (
 	"regexp"
 )
 
-const DefaultPort = 8787
+const (
+	DefaultPort            = 8787
+	DefaultMaxBytes  int64 = 64 << 20
+	DefaultMaxPixels int64 = 50_000_000
+)
 
 type Config struct {
 	Language          string `json:"language"`
@@ -33,7 +37,7 @@ func Default() Config {
 	return Config{Language: "es", Notifications: "transfers", Version: 1, ListenHost: "0.0.0.0", Port: DefaultPort, MDNS: true,
 		MDNSName: "iclipboard", AutoStart: true,
 		DownloadDir: filepath.Join(home, "Downloads", "iClipboard"),
-		MaxBytes:    20 << 20, MaxPixels: 25_000_000, RequestsPerMinute: 60}
+		MaxBytes:    DefaultMaxBytes, MaxPixels: DefaultMaxPixels, RequestsPerMinute: 60}
 }
 
 func DefaultPath() (string, error) {
@@ -57,6 +61,11 @@ func Load(path string) (Config, error) {
 	b = bytes.TrimPrefix(b, []byte{0xef, 0xbb, 0xbf})
 	if err = json.Unmarshal(b, &c); err != nil {
 		return c, fmt.Errorf("configuración inválida: %w", err)
+	}
+	// Upgrade the former default pair; retain explicitly customized limit policies.
+	if c.MaxBytes == 20<<20 && c.MaxPixels == 25_000_000 {
+		c.MaxBytes = DefaultMaxBytes
+		c.MaxPixels = DefaultMaxPixels
 	}
 	return c, c.Validate()
 }

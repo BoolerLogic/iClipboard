@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"golang.org/x/image/draw"
+	"iclipboard/internal/config"
 	"iclipboard/internal/content"
 	"image"
 	"image/png"
@@ -103,7 +104,7 @@ func Prefix(s string, limit int) string {
 }
 func thumbnail(data []byte) []byte {
 	cfg, err := png.DecodeConfig(bytes.NewReader(data))
-	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > 25_000_000 {
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width) > config.DefaultMaxPixels/int64(cfg.Height) {
 		return nil
 	}
 	img, err := png.Decode(bytes.NewReader(data))

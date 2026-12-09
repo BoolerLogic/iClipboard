@@ -3,17 +3,23 @@ package content
 import (
 	"bytes"
 	"encoding/hex"
-	"strings"
+	"errors"
 	"unicode/utf16"
 
 	"golang.org/x/text/encoding/charmap"
 )
 
+var errInvalidRTF = errors.New("invalid RTF document")
+
 // plainRTF extracts visible text from clipboard RTF. It ignores formatting
 // groups and embedded objects; it never interprets or executes RTF fields.
-func plainRTF(src []byte) ([]byte, bool) {
-	if !bytes.HasPrefix(bytes.TrimSpace(src), []byte("{\\rtf")) {
-		return src, false
+func plainRTF(src []byte, maxBytes int64) ([]byte, bool, error) {
+	src = bytes.TrimSpace(src)
+	if !bytes.HasPrefix(src, []byte("{\\rtf")) {
+		return src, false, nil
+	}
+	if !bytes.HasPrefix(src, []byte("{\\rtf1")) || len(src) < 7 || src[6] >= '0' && src[6] <= '9' {
+		return nil, true, errInvalidRTF
 	}
 	type state struct {
 		skip bool
@@ -21,26 +27,35 @@ func plainRTF(src []byte) ([]byte, bool) {
 	}
 	cur := state{uc: 1}
 	stack := make([]state, 0, 16)
-	var out strings.Builder
+	var out bytes.Buffer
 	var skipFallback int
 	var highSurrogate rune
 	for i := 0; i < len(src); {
+		if int64(out.Len()) > maxBytes {
+			return nil, true, ErrTooLarge
+		}
 		c := src[i]
 		switch c {
 		case '{':
+			if len(stack) >= 256 {
+				return nil, true, ErrTooLarge
+			}
 			stack = append(stack, cur)
 			i++
 		case '}':
 			if len(stack) == 0 {
-				return nil, true
+				return nil, true, errInvalidRTF
 			}
 			cur = stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
 			i++
+			if len(stack) == 0 && i != len(src) {
+				return nil, true, errInvalidRTF
+			}
 		case '\\':
 			i++
 			if i >= len(src) {
-				return nil, true
+				return nil, true, errInvalidRTF
 			}
 			if src[i] == '\\' || src[i] == '{' || src[i] == '}' {
 				if skipFallback > 0 {
@@ -53,18 +68,18 @@ func plainRTF(src []byte) ([]byte, bool) {
 			}
 			if src[i] == '\'' {
 				if i+2 >= len(src) {
-					return nil, true
+					return nil, true, errInvalidRTF
 				}
 				var b [1]byte
 				if _, err := hex.Decode(b[:], src[i+1:i+3]); err != nil {
-					return nil, true
+					return nil, true, errInvalidRTF
 				}
 				if skipFallback > 0 {
 					skipFallback--
 				} else if !cur.skip {
 					decoded, err := charmap.Windows1252.NewDecoder().Bytes(b[:])
 					if err != nil {
-						return nil, true
+						return nil, true, errInvalidRTF
 					}
 					out.Write(decoded)
 				}
@@ -92,6 +107,10 @@ func plainRTF(src []byte) ([]byte, bool) {
 					out.WriteRune('\u2011')
 				case '-':
 				case '\n', '\r':
+					out.WriteByte('\n')
+					if sym == '\r' && i < len(src) && src[i] == '\n' {
+						i++
+					}
 				}
 				continue
 			}
@@ -109,10 +128,15 @@ func plainRTF(src []byte) ([]byte, bool) {
 			for i < len(src) && src[i] >= '0' && src[i] <= '9' {
 				i++
 			}
+			hasNumber := i > numStart
 			num := 0
-			if i > numStart {
+			if hasNumber {
 				for _, d := range src[numStart:i] {
-					num = num*10 + int(d-'0')
+					digit := int(d - '0')
+					if num > (2147483647-digit)/10 {
+						return nil, true, errInvalidRTF
+					}
+					num = num*10 + digit
 				}
 				if negative {
 					num = -num
@@ -122,17 +146,26 @@ func plainRTF(src []byte) ([]byte, bool) {
 				i++
 			}
 			switch word {
-			case "fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "header", "footer", "generator", "datastore", "themedata", "colorschememapping", "xmlopen", "xmlclose", "fldinst":
+			case "fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "header", "footer", "generator", "datastore", "themedata", "colorschememapping", "xmlopen", "xmlclose", "fldinst", "filetbl", "listtable", "listoverridetable", "NeXTGraphic":
 				cur.skip = true
 			case "uc":
-				cur.uc = max(0, min(num, 16))
+				if !hasNumber || num < 0 || num > 16 {
+					return nil, true, errInvalidRTF
+				}
+				cur.uc = num
 			case "u":
+				if !hasNumber || num < -32768 || num > 65535 {
+					return nil, true, errInvalidRTF
+				}
 				if skipFallback > 0 {
 					skipFallback = 0
 				}
 				if !cur.skip {
 					r := rune(uint16(int16(num)))
 					if r >= 0xD800 && r <= 0xDBFF {
+						if highSurrogate != 0 {
+							out.WriteRune('\uFFFD')
+						}
 						highSurrogate = r
 					} else if r >= 0xDC00 && r <= 0xDFFF && highSurrogate != 0 {
 						out.WriteRune(utf16.DecodeRune(highSurrogate, r))
@@ -146,11 +179,18 @@ func plainRTF(src []byte) ([]byte, bool) {
 					}
 				}
 				skipFallback = cur.uc
+			case "row", "nestrow":
+				if !cur.skip {
+					if out.Len() > 0 && out.Bytes()[out.Len()-1] == '\t' {
+						out.Truncate(out.Len() - 1)
+					}
+					out.WriteByte('\n')
+				}
 			case "par", "line":
 				if !cur.skip {
 					out.WriteByte('\n')
 				}
-			case "tab":
+			case "tab", "cell", "nestcell":
 				if !cur.skip {
 					out.WriteByte('\t')
 				}
@@ -183,7 +223,10 @@ func plainRTF(src []byte) ([]byte, bool) {
 					out.WriteRune('\u2022')
 				}
 			case "bin":
-				i += min(num, len(src)-i)
+				if !hasNumber || num < 0 || num > len(src)-i {
+					return nil, true, errInvalidRTF
+				}
+				i += num
 			}
 		case '\r', '\n':
 			i++
@@ -191,13 +234,23 @@ func plainRTF(src []byte) ([]byte, bool) {
 			if skipFallback > 0 {
 				skipFallback--
 			} else if !cur.skip {
+				if highSurrogate != 0 {
+					out.WriteRune('\uFFFD')
+					highSurrogate = 0
+				}
 				out.WriteByte(c)
 			}
 			i++
 		}
 	}
 	if len(stack) != 0 {
-		return nil, true
+		return nil, true, errInvalidRTF
 	}
-	return []byte(out.String()), true
+	if highSurrogate != 0 {
+		out.WriteRune('\uFFFD')
+	}
+	if int64(out.Len()) > maxBytes {
+		return nil, true, ErrTooLarge
+	}
+	return out.Bytes(), true, nil
 }
