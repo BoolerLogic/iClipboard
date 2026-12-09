@@ -120,6 +120,7 @@ class ReleaseArchiveTests(unittest.TestCase):
         self.assertFalse(values["show_toolbar"])
         self.assertFalse(values["show_sidebar"])
         self.assertIsNone(values["arrange_by"])
+        self.assertEqual(values["hide_extensions"], [], "Do not add FinderInfo to the signed bundle")
         for name, size in (("background.png", (760, 460)), ("background@2x.png", (1520, 920))):
             data = (ROOT / "build/macos" / name).read_bytes()
             self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")

@@ -23,6 +23,8 @@ show_tab_view = False
 show_toolbar = False
 show_pathbar = False
 show_sidebar = False
-hide_extensions = ["iClipboard.app"]
+# SetFile extension flags add FinderInfo to the signed bundle and invalidate
+# strict codesign verification. Finder already treats .app as an application.
+hide_extensions = []
 include_icon_view_settings = True
 include_list_view_settings = False
